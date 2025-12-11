@@ -260,31 +260,268 @@ This step checks field-specific rules (such as requiredness and type).
 >
 >The separation between the interface layer, the schema layer, and the validation engine allows Codeflow to evolve in a controlled manner while maintaining compatibility across different workflow contexts.
 
-## Main Project Objectives
+<br />
+<br />
+<br />
+<br />
 
-* Build a web application for assisted and intelligent creation, editing, and sharing of YAML files;
-* Reduce the learning curve for technologies that use YAML to automate workflows, such as GitHub Actions;
-* Increase team productivity when structuring new projects.
+# **Codeflow (PT-BR)**
 
-## 🚀 Key Features
+> No mundo da programação, bibliotecas e ferramentas facilitam o trabalho dos desenvolvedores ao ajudar na escrita de seus projetos de forma mais eficiente. Um problema atual nessa área é a complexidade dos workflows escritos em YAML, o que torna sua configuração difícil. O objetivo deste projeto é desenvolver uma plataforma web que simplifique o processo de criação desses workflows, oferecendo uma interface intuitiva, eliminando a necessidade de configurar esses arquivos manualmente e, assim, aumentando a produtividade e a eficiência do desenvolvimento.
+> A metodologia adotada para solucionar esse problema consiste no desenvolvimento de uma aplicação web com uma interface amigável e de fácil compreensão. Essa aplicação permitirá que desenvolvedores construam seus próprios workflows personalizados por meio de um gerador de código YAML.
+>
+> O objetivo deste projeto é desenvolver uma plataforma que reduza as dificuldades e simplifique a criação de arquivos YAML de maneira inteligente, guiada e explicativa. A proposta busca apoiar especialmente desenvolvedores iniciantes, oferecendo uma experiência mais acessível e intuitiva, diminuindo a curva de aprendizado.
 
-Main features of **Codeflow**:
+***Este projeto foi desenvolvido como parte da monografia de graduação em Ciência da Computação, com o propósito de obtenção do grau de bacharel.***
 
-* Create valid **YAML** files using an intuitive interface;
-* Understand YAML logic through tutorials and **real-time feedback**;
-* Avoid indentation and formatting errors with **built-in syntax validation**;
-* **Build pipelines quickly** with preconfigured blocks for popular tools;
-* **Export your YAML files** ready for CI/CD tools such as GitHub Actions;
-* Gain proficiency in YAML through hands-on construction of real pipelines.
+---
 
-## 📋 Environment Variables
+## **Como funciona?**
 
-### Node
+| Palavra-chave                 | Descrição                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------- |
+| **Flow**                      | O YAML gerado pelo Codeflow                                                                  |
+| **Schema** ou **Flow Schema** | A estrutura de dados responsável por definir a estrutura e as regras do YAML que será gerado |
+
+**A interface está disponível em [Codeflow (Front-end)](https://github.com/degui1/codeflow).
+Por limitações de desenvolvimento, optamos por apresentar nosso conceito por meio de um site; contudo, o núcleo da proposta está no gerador de YAML, e não no site em si. Por esse motivo, os projetos estão em repositórios separados, para evitar a associação direta entre a interface web e a solução.**
+
+> Uma conexão WebSocket é estabelecida entre o cliente e o servidor para permitir validação em tempo real dos campos do schema do flow. Quando o cliente seleciona um schema, ele é carregado em memória e validado utilizando Zod. Em seguida, o servidor responde com um objeto JSON contendo o flow schema. O cliente então interpreta essa estrutura e renderiza dinamicamente os campos de acordo com o formato do schema. Por exemplo: caso o schema defina uma lista, o cliente renderiza um componente correspondente — isso se aplica a todos os tipos de dados usados em YAML.
+>
+> O WebSocket handler usa o schema previamente carregado para validar todas as entradas do usuário, permitindo validação em tempo real. A cada atualização, o cliente envia uma mensagem “set-field-data” contendo o valor inserido e o caminho do campo no schema, para que o validador aplique todas as regras associadas ao campo.
+>
+> O validador verifica se o tipo, subtipo, regras e valores padrão da entrada estão de acordo com o esperado pelo schema.
+>
+> Quando todos os campos obrigatórios são preenchidos, o cliente pode enviar a mensagem “create-flow”, responsável por gerar o YAML de acordo com todas as regras definidas no schema. Essa etapa garante que todos os campos obrigatórios foram preenchidos e que todas as regras — incluindo relacionamentos entre campos dentro de um grupo ou entre grupos — sejam respeitadas.
+>
+> A etapa de “create-flow” não revalida cada campo individualmente, pois isso já foi feito pelas mensagens “set-field-data”. Ela apenas valida relações estruturais e interdependências descritas na documentação do schema.
+>
+> O flow (YAML) gerado pode então ser baixado, postado ou editado.
+
+## **Flow schema**
+
+```yaml
+name: Workflow de Testes Unitários
+
+groups:
+  on_group:
+    label: Eventos
+    description: Define os eventos que disparam os testes unitários
+    fields:
+      on:
+        label: "Eventos"
+        type: list
+        itemType: string
+        required: true
+        help: "Eventos que acionam o workflow (ex: push, pull_request)"
+        defaultValues:
+          - push
+          - pull_request
+          - pull_request_target
+          - issues
+          - issue_comment
+          - fork
+          - release
+          - schedule
+          - workflow_dispatch
+          - workflow_call
+          - repository_dispatch
+          - discussion
+          - discussion_comment
+          - deployment
+          - deployment_status
+          - workflow_run
+          - create
+          - delete
+          - label
+          - milestone
+          - project
+          - project_card
+          - project_column
+          - page_build
+          - watch
+          - membership
+          - check_run
+          - check_suite
+          - commit_comment
+          - gollum
+          - member
+          - public
+          - pull_request_review
+          - pull_request_review_comment
+          - registry_package
+          - status
+          - team
+          - team_add
+          - content_reference
+          - merge_group
+          - projects_v2_item
+          - registry_package
+          - secret_scanning_alert
+          - security_advisory
+          - sponsorship
+          - repository_import
+          - repository_vulnerability_alert
+          - deployment_protection_rule
+      branches:
+        label: "Branches"
+        type: list
+        itemType: string
+        required: false
+        help: "Branches nas quais o workflow deve rodar"
+        defaultValues:
+          - main
+          - master
+          - feature
+          - prod
+
+  jobs_group:
+    label: Jobs
+    description: Define os jobs de execução dos testes unitários
+    repeatable: true
+    fields:
+      jobs:
+        label: "Jobs"
+        type: object
+        required: true
+        nameableKey: true
+        fields:
+          runs-on:
+            label: "Sistema Operacional"
+            type: string
+            required: true
+            help: "Sistema operacional do job (ex: ubuntu-latest)"
+            defaultValues:
+              - ubuntu-latest
+              - ubuntu-24.04
+              - ubuntu-22.04
+              - ubuntu-20.04
+              - windows-latest
+              - windows-2022
+              - windows-2019
+              - macos-latest
+              - macos-15
+              - macos-14
+              - macos-13
+              - macos-12
+          steps:
+            label: "Etapas"
+            type: list
+            itemType: object
+            required: true
+            help: "Etapas executadas no job"
+            fields:
+              name:
+                label: "Nome da Etapa"
+                type: string
+                required: true
+                help: "Nome da etapa"
+              run:
+                label: "Comando"
+                type: string
+                required: false
+                help: "Comando executado na etapa (ex: npm test)"
+              uses:
+                label: "Ação Reutilizável"
+                type: string
+                required: false
+                help: "Ação reutilizável do GitHub (ex: actions/checkout@v3)"
+                defaultValues:
+                  - actions/checkout@v4
+                  - actions/setup-node@v4
+                  - actions/setup-python@v5
+              with:
+                label: "Parâmetros"
+                type: object
+                required: false
+                help: "Parâmetros para a ação reutilizável"
+
+  reports_group:
+    label: Relatórios
+    description: Relatórios e cobertura de testes unitários
+    fields:
+      reports:
+        label: "Relatórios"
+        type: list
+        itemType: string
+        required: false
+        help: "Caminhos ou formatos de relatórios gerados (ex: junit, lcov, cobertura.xml)"
+        defaultValues:
+          - junit
+          - allure
+      coverage:
+        label: "Cobertura"
+        type: string
+        required: false
+        help: "Caminho ou formato do relatório de cobertura de código (ex: coverage/lcov.info)"
+
+rules:
+  required-job:
+    description: O workflow deve conter ao menos um job
+    condition: $count(groups.jobs_group.fields.jobs) > 0
+    error: É necessário definir ao menos um job de testes unitários
+
+  required-test-step:
+    description: Cada job deve possuir ao menos uma etapa que rode os testes unitários
+    condition: >
+      $exists(groups.jobs_group.fields.jobs.fields.steps.fields.run ~> /.*(jest|mocha|pytest|unittest|test).*/i)
+    error:  Cada job precisa conter ao menos uma etapa que execute testes automatizados. Certifique-se de incluir comandos como 'jest', 'mocha', 'pytest', 'unittest' no campo 'run' de algum step.
+
+  required-report:
+    description: É recomendado que haja ao menos um relatório de cobertura
+    condition: $count(groups.reports_group.fields.coverage) > 0
+    error: Nenhum relatório de cobertura foi definido
+```
+
+## **Núcleo de Validação**
+
+O núcleo de validação do Codeflow é o componente central responsável por garantir a integridade e consistência dos dados que compõem o arquivo YAML gerado pela aplicação. Essa camada foi projetada para traduzir interações do usuário na interface gráfica em uma estrutura lógica validada, assegurando que cada entrada corresponda fielmente às exigências definidas no flow schema. Seu propósito é evitar erros de sintaxe, omissões e inconsistências semânticas, além de oferecer feedback imediato durante a construção visual do YAML.
+
+> A lógica do validador é baseada em uma estrutura recursiva e hierárquica capaz de lidar com schemas em diferentes níveis de profundidade. Cada campo é representado como um nó que pode conter subcampos aninhados, permitindo que o processo de validação percorra dinamicamente toda a árvore de dados.
+>
+> Para cada entrada, o sistema avalia propriedades como:
+>
+> * **Obrigatoriedade (required)** – define se o campo deve ser preenchido antes da conclusão;
+> * **Tipo (type)** – garante que o valor corresponda ao tipo esperado (string, list, object etc.);
+> * **Valores padrão** ou listas restritas (**defaultValues**) – oferecem parâmetros válidos de preenchimento;
+> * **Dependências entre campos** – validadas localmente (no grupo) e globalmente (entre grupos).
+>
+> Essa abordagem assegura a flexibilidade necessária para representar estruturas complexas como jobs, steps e branches, mantendo a coerência sintática e semântica do YAML resultante.
+>
+> A navegação entre campos é feita por meio de *paths*, que representam a localização exata de um campo dentro da hierarquia do flow. O método responsável percorre cada segmento do caminho, criando estruturas intermediárias quando necessário e posicionando o valor no lugar correto dentro do objeto principal.
+>
+> Para validar essas estruturas e garantir que dependências e condições sejam respeitadas, o Codeflow utiliza **JSONata**, uma linguagem de consulta e transformação para dados JSON.
+>
+> Com JSONata, expressões de validação são aplicadas ao objeto de entrada, permitindo verificações como:
+>
+> * Existência de campos obrigatórios (`$exists(path)`);
+> * Quantidade de elementos em listas (`$count(path)`);
+> * Regras condicionais entre campos.
+>
+> Esse mecanismo torna o processo altamente escalável, permitindo que regras complexas sejam expressas de forma declarativa.
+>
+> Campos com a propriedade *nameableKey* permitem que o usuário defina chaves personalizadas, algo comum em workflows como os jobs do GitHub Actions. O sistema verifica duplicidades e cria instâncias automaticamente quando necessário.
+>
+> A validação funciona em duas etapas:
+>
+> 1. **Validação local** — executada durante o preenchimento dos campos.
+> 2. **Validação contextual e global** — executada ao gerar o YAML.
+>
+> As expressões dessas regras também utilizam JSONata, tornando o sistema flexível e independente do conteúdo específico do schema.
+>
+> A arquitetura do núcleo de validação segue princípios de modularidade e isolamento, permitindo integrar novos schemas (como Docker, Testes Unitários, Testes E2E) sem alterar a lógica principal.
+
+
+## How to setup it?
+
+### 📋 Environment Variables
+
+#### Node
 
 * **PORT**: Port where the server will run (default: `3333`).
 * **NODE_ENV**: Execution environment (default: `development`).
 
-### Paths
+#### Paths
 
 * **TEMPORARY_FOLDER**: Path to the temporary folder (default: `./temp/`)
 * **LOG_FOLDER**: Path to the log folder (default: `./temp/logs/`)
@@ -292,7 +529,7 @@ Main features of **Codeflow**:
 * **ERROR_LOG_FILENAME**: Error log filename (default: `error_log.log`)
 * **LOG_FILENAME**: Log filename (default: `logs.log`)
 
-### Prisma ORM
+#### Prisma ORM
 
 * **DATABASE_URL**: Database connection URL using **PostgreSQL**. Example:
 
@@ -300,15 +537,15 @@ Main features of **Codeflow**:
   DATABASE_URL="postgresql://youruser:somepassword@localhost:5432/yourdb?schema=public"
   ```
 
-### OAuth
+#### OAuth
 
-#### Discord
+##### Discord
 
 * **DISCORD_CLIENT_ID**:
 * **DISCORD_CLIENT_SECRET**:
 * **DISCORD_REDIRECT_URI**:
 
-#### GitHub
+##### GitHub
 
 * **GITHUB_CLIENT_ID**:
 * **GITHUB_CLIENT_SECRET**:
@@ -316,18 +553,18 @@ Main features of **Codeflow**:
 
 > **Note**: You must fill in the OAuth variables for login to work. Follow the documentation of each platform to learn how to generate them.
 
-## Docker
+### Docker
 
 This project uses **docker-compose** to run the database.
 
-## 📋 Development Scripts
+### 📋 Development Scripts
 
 ```bash
 ## Runs the server in development mode.
 pnpm dev
 ```
 
-## FRs (Functional Requirements)
+### FRs (Functional Requirements)
 
 * [x] It must be possible to register an account;
 * [x] It must be possible to authenticate;
@@ -349,7 +586,7 @@ pnpm dev
 
 ---
 
-## BRs (Business Rules)
+### BRs (Business Rules)
 
 * [x] A user must not be able to register with a duplicate email;
 * [x] A user must not be able to register using an account already used for OAuth;
@@ -368,7 +605,7 @@ pnpm dev
 
 ---
 
-## NFRs (Non-Functional Requirements)
+### NFRs (Non-Functional Requirements)
 
 * [x] The application data must be persisted in a PostgreSQL database;
 * [x] All data lists must be paginated with 20 items per page;
@@ -381,129 +618,3 @@ pnpm dev
 * [x] Every deletion action must go through a double confirmation.
 
 ---
-
-<br />
-<br />
-<br />
-<br />
-
-# Codeflow (Backend) - PT-BR 
-
->O objetivo deste trabalho é desenvolver uma plataforma que mitigue as dificuldades e facilite a criação de arquivos YAML de forma inteligente, guiada e explicativa. A proposta busca apoiar, sobretudo, desenvolvedores iniciantes, oferecendo uma experiência mais acessível, amigável e reduzindo a curva de aprendizado.
-
-## Principais objetivos do projeto:
-
-- Criar uma aplicação web para criação, edição e compartilhamento de arquivos YAML de forma assistida e inteligente;
-- Reduzir a curva de aprendizado em tecnologias que utilizam YAML para automatizar fluxos de trabalho, como o GitHub Actions;
-- Aumentar a produtividade das equipes na estruturação de novos projetos;
-
-## 🚀 Funcionalidades Principais
-
-Principais funcionalidades do **Codeflow**:
-
-- Crie arquivos **YAML** válidos usando uma interface intuitiva;
-- Entenda a lógica do YAML através de tutoriais e **feedback em tempo real**;
-- Evite erros de indentação e formatação com a **validação de sintaxe integrada**;
-- **Monte pipelines rapidamente** com blocos pré-configurados para as ferramentas mais populares;
-- **Exporte seus arquivos** YAML prontos para ferramentas de CI/CD, como GitHub Actions;
-- Adquira proficiência em YAML, com a construção prática de pipelines reais.
-
-## 📋 Variáveis de Ambiente
-
-### Node
-
-* **PORT**: Porta onde o servidor irá rodar (padrão `3333`).
-* **NODE\_ENV**: Ambiente de execução (padrão `development`).
-
-### Paths
-
-* **TEMPORARY_FOLDER**: Caminho da pasta temporária (padrão `./temp/`)
-* **LOG_FOLDER**: Caminho da pasta de logs (padrão `./temp/logs/`)
-* **FILES_FOLDER**: Caminho da pasta de files para download (padrão `./temp/files/`)
-* **ERROR_LOG_FILENAME**: Nome do arquivo de log para erro (padrão `error_log.log`)
-* **LOG_FILENAME**: Nome do arquivo de log (padrão `logs.log`)
-
-### Prisma ORM
-
-* **DATABASE\_URL**: URL de conexão com o banco de dados, usando o **PostgreSQL**. Exemplo:
-
-  ```env
-  DATABASE_URL="postgresql://youruser:somepassword@localhost:5432/yourdb?schema=public"
-  ```
-
-### OAuth
-
-#### Discord
-
-* **DISCORD_CLIENT_ID**:
-* **DISCORD_CLIENT_SECRET**:
-* **DISCORD_REDIRECT_URI**:
-
-#### GitHub
-
-* **GITHUB_CLIENT_ID**:
-* **GITHUB_CLIENT_SECRET**:
-* **GITHUB_REDIRECT_URI**:
-
->**Nota**: É preciso preencher as vars de OAuth para que o login funcione. Siga a documentação de ambas as ferramentas para saber como gerar.
-
-## Docker
-
-Este projeto utiliza o **docker-compose** para rodar o banco de dados.
-
-## 📋 Scripts de Desenvolvimento
-
-```bash
-## Executa o servidor em modo de desenvolvimento.
-pnpm dev
-```
-
-## RFs (Requisitos funcionais)
-
-- [x] Deve ser possível se cadastrar;
-- [x] Deve ser possível se autenticar;
-- [x] Deve ser possível atualizar os dados da conta cadastrada;
-- [x] Deve ser possível excluir a conta do usuário;
-- [x] Deve ser possível criar um post para a comunidade;
-- [x] Deve ser possível criar um Flow;
-- [x] Deve ser possível consultar os posts já criados pela comunidade;
-- [x] Deve ser possível obter o perfil de um usuário logado;
-- [x] Deve ser possível que o usuário obtenha seu histórico de publicações;
-- [x] Deve ser possível que o usuário busque por flows;
-- [x] Deve ser possível que o usuário realize o download de uma flow;
-- [x] Deve ser possível escolher a visibilidade do post;
-- [x] Deve ser possível que o usuário acesse o perfil de outros usuários;
-- [x] Deve ser possível que o usuário adicione uma descrição a um post;
-- [x] Deve ser possível curtir posts;
-- [x] Deve ser possível editar um post já criado;
-- [x] Deve ser possível editar um flow já criado.
-
-## RNs (Regras de negócio)
-
-- [x] O usuário não deve poder se cadastrar com um e-mail duplicado;
-- [x] O usuário não deve poder se cadastrar com a mesma conta usada para oauth;
-- [x] O usuário não pode acessar um flow privado, caso não seja o do próprio usuário;
-- [x] Apenas o próprio usuário pode alterar a visibilidade do post;
-- [x] O usuário pode criar um flow sem estar logado;
-- [x] O usuário não pode postar um flow sem estar logado;
-- [x] O usuário pode fazer o download de um flow sem estar logado;
-- [x] O usuário não pode gerenciar um post que não seja de sua autoria;
-- [x] O usuário só pode gerenciar sua própria conta;
-- [x] O usuário só pode editar um flow de sua autoria;
-- [x] O usuário não pode baixar concluir a criação de um flow sem que todos os campos tenham sido validados;
-- [x] O usuário não pode inserir qualquer valor em campos do flow com valores pré-definidos, devendo apenas selecionar os pré-configurados;
-- [x] O usuário só pode explorar posts públicos na comunidade;
-- [x] O usuário só pode visualizar o histórico de posts públicos de outro usuário.
-
-## RNFs (Requisitos não funcionais)
-
-- [x] Os dados da aplicação precisam estar persistidos em um banco PostgreSQL;
-- [x] Todas as listas de dados precisam estar paginadas com 20 itens por página;
-- [x] O usuário deve ser identificado via cookies;
-- [x] A descrição dos posts deve ser feita em markdown;
-- [x] Todos os componentes precisam ser responsivos;
-- [x] Os componentes que precisam consumir dados já na sua inicialização deve estar protegido por um fallback usando Skeleton;
-- [x] Os loadings para atualização de dados de componentes já criados deve usar um spinner;
-- [x] Toda lista de dados deve ter suporte a filtragem;
-- [x] Toda ação de deleção deve passar por uma dupla checagem.
-
